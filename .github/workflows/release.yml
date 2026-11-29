@@ -1,7 +1,9 @@
 # Publish to npm with provenance when a version tag is pushed.
 # Uses npm trusted publishing (OIDC), so no npm token is stored in the repo:
 # configure it once at npmjs.com → prelude-context → Settings → Trusted
-# Publisher (GitHub Actions, adjective-rob/prelude, workflow release.yml).
+# Publisher (GitHub Actions, adjective-rob/prelude, workflow release.yml,
+# environment npm). The npm environment holds each run until a reviewer
+# approves it in GitHub.
 
 name: Release
 
@@ -15,6 +17,7 @@ permissions:
 jobs:
   publish:
     runs-on: ubuntu-latest
+    environment: npm
     permissions:
       contents: read
       id-token: write
