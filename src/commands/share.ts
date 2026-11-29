@@ -1,6 +1,6 @@
 import type { CAC } from 'cac';
 import { join } from 'path';
-import { readFile } from 'fs/promises';
+import { readText } from '../utils/safe-read.js';
 import { copyToClipboard } from '../utils/clipboard.js';
 import { platform } from 'os';
 import { fileExists } from '../utils/fs.js';
@@ -37,7 +37,7 @@ export function registerShareCommand(cli: CAC) {
       }
       
       try {
-        const content = await readFile(exportPath, 'utf-8');
+        const content = await readText(exportPath);
         
         // Copy to clipboard
         const spin = spinner('Copying to clipboard...');

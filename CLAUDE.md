@@ -49,7 +49,7 @@ src/runtime/
   home.ts                   resolvePreludeHome() — $PRELUDE_HOME or ~/.prelude
 src/schema/                 Zod schemas defining the .context/ file types (incl. map.ts, workspace.ts)
 schemas/                    JSON Schema files (published to adjective.us, used for validation)
-src/utils/                  fs helpers, logging, timestamps, package version, clipboard.ts, gitignore.ts (root .gitignore matcher used by every walker)
+src/utils/                  fs helpers, logging, timestamps, package version, clipboard.ts, gitignore.ts (root .gitignore matcher used by every walker), safe-read.ts (bounded reads)
 src/constants.ts            File names, watch patterns, ignore patterns
 bench/locate-bench.ts       Retrieval benchmark for locate: git history as queries, ranked grep as baseline (run with tsx)
 ```
@@ -98,6 +98,7 @@ Tests that need filesystem fixtures should create temp directories in `os.tmpdir
 ## Things to be careful about
 
 - **Import extensions.** Always use `.js` in import paths, even when the source file is `.ts`. This is required by ESM + TypeScript's bundler resolution.
+- **Project files are untrusted.** Read anything inside a scanned project through `src/utils/safe-read.ts`, never `readFile`: a committed symlink can point at a device or FIFO. Use `readInside` for paths that come from `.context/` data such as `map.json`.
 - **The `PRELUDE_ROOT` env var.** When set, Prelude reads/writes context to an external directory instead of `.context/` in the project. Several files have branching logic for this "external brain mode." Don't break it.
 - **The compact format is agent-facing.** `prelude compact` output is optimized for token economy — one dense line per section. Agents parse this. Don't add verbose formatting or markdown to compact output.
 - **`as any` casts in formatters.** The query-engine and exporter formatters cast Architecture to `any` to access source-level fields that aren't in the base Zod type's required fields. This is intentional — it avoids making the Zod type unwieldy while keeping JSON Schema validation correct.

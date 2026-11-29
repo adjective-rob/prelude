@@ -47,12 +47,12 @@
     },
     {
       "path": "src/utils",
-      "fileCount": 6,
+      "fileCount": 7,
       "purpose": "Utility functions"
     },
     {
       "path": "tests",
-      "fileCount": 22,
+      "fileCount": 23,
       "purpose": "Tests"
     }
   ],

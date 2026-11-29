@@ -1,6 +1,7 @@
-import { readFileSync, writeFileSync, existsSync, mkdirSync, readdirSync, unlinkSync } from 'fs';
+import { writeFileSync, existsSync, mkdirSync, readdirSync, unlinkSync } from 'fs';
 import { join } from 'path';
 import { createHash } from 'crypto';
+import { readTextSync } from '../utils/safe-read.js';
 import type { PreludeState, FileState, FieldState } from '../schema/state.js';
 import { createInitialState, trackField } from '../schema/state.js';
 
@@ -27,7 +28,7 @@ export class StateManager {
     
     if (existsSync(statePath)) {
       try {
-        const content = readFileSync(statePath, 'utf-8');
+        const content = readTextSync(statePath);
         return JSON.parse(content);
       } catch (error) {
         console.warn('Failed to load state, creating new:', error);

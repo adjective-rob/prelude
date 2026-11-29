@@ -87,3 +87,24 @@ describe('gitignore-aware scanning', () => {
     expect(dirs).not.toContain('src/generated');
   });
 });
+
+describe('gitignore matching stays linear on hostile input', () => {
+  it('matches a pattern with many stars quickly', () => {
+    const ig = parseGitignore('*a'.repeat(30) + '*b\n' + '**/'.repeat(30) + 'b\n');
+    const start = performance.now();
+    expect(ig('a'.repeat(200), false)).toBe(false);
+    expect(ig('a/'.repeat(100) + 'a', false)).toBe(false);
+    expect(performance.now() - start).toBeLessThan(1000);
+  });
+
+  it('trims a long run of inner whitespace quickly', () => {
+    const start = performance.now();
+    parseGitignore('a' + ' '.repeat(200_000) + 'b');
+    expect(performance.now() - start).toBeLessThan(1000);
+  });
+
+  it('keeps an escaped trailing space and drops an unescaped one', () => {
+    expect(parseGitignore('name  ')('name', false)).toBe(true);
+    expect(parseGitignore('name\\ ')('name', false)).toBe(false);
+  });
+});

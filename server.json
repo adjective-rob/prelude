@@ -6,12 +6,12 @@
     "url": "https://github.com/adjective-rob/prelude",
     "source": "github"
   },
-  "version": "1.11.0",
+  "version": "1.12.1",
   "packages": [
     {
       "registryType": "npm",
       "identifier": "prelude-context",
-      "version": "1.11.0",
+      "version": "1.12.1",
       "transport": {
         "type": "stdio"
       },

@@ -54,11 +54,15 @@ export function hookBlock(rootDir: string, topLevel: string): string {
   ].join('\n');
 }
 
-function stripBlock(content: string): string {
+/** Where the marked block sits, or undefined when there is none. Throws when it has lost its end marker. */
+function findBlock(content: string, hookPath: string): { start: number; end: number } | undefined {
   const start = content.indexOf(BEGIN);
-  const end = content.indexOf(END);
-  if (start === -1 || end === -1 || end < start) return content;
-  return content.slice(0, start) + content.slice(end + END.length).replace(/^\n/, '');
+  if (start === -1) return undefined;
+  const end = content.indexOf(END, start);
+  if (end === -1) {
+    throw new Error(`${hookPath} has "${BEGIN}" without "${END}" after it. Remove the Prelude lines by hand and run this again.`);
+  }
+  return { start, end: end + END.length };
 }
 
 /**
@@ -78,10 +82,9 @@ export async function installHook(rootDir: string): Promise<HookResult> {
   }
 
   const existing = await readFile(hookPath, 'utf-8');
-  if (existing.includes(BEGIN)) {
-    const start = existing.indexOf(BEGIN);
-    const end = existing.indexOf(END) + END.length;
-    const next = existing.slice(0, start) + block + existing.slice(end);
+  const found = findBlock(existing, hookPath);
+  if (found) {
+    const next = existing.slice(0, found.start) + block + existing.slice(found.end);
     if (next === existing) return { path: hookPath, action: 'unchanged' };
     await writeFile(hookPath, next, 'utf-8');
     return { path: hookPath, action: 'updated' };
@@ -104,9 +107,10 @@ export async function uninstallHook(rootDir: string): Promise<HookResult> {
   const { hookPath } = resolvePreCommitPath(rootDir);
   if (!(await fileExists(hookPath))) return { path: hookPath, action: 'absent' };
   const existing = await readFile(hookPath, 'utf-8');
-  if (!existing.includes(BEGIN)) return { path: hookPath, action: 'absent' };
+  const found = findBlock(existing, hookPath);
+  if (!found) return { path: hookPath, action: 'absent' };
 
-  const rest = stripBlock(existing);
+  const rest = existing.slice(0, found.start) + existing.slice(found.end).replace(/^\n/, '');
   if (rest.replace(/^#!.*$/m, '').trim() === '') {
     await unlink(hookPath);
   } else {

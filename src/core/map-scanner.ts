@@ -1,4 +1,5 @@
-import { readdir, readFile, stat } from 'fs/promises';
+import { readdir, stat } from 'fs/promises';
+import { readBounded, readText } from '../utils/safe-read.js';
 import { join, extname, basename, posix } from 'path';
 import type { Architecture, MapLang, MapFile, MapModule, MapHub, CodeMap } from '../schema/index.js';
 import { SKIP_DIRS, SOURCE_EXTENSIONS, isTestFile } from './source-scanner.js';
@@ -351,7 +352,7 @@ async function loadAliases(rootDir: string): Promise<AliasRule[] | null> {
   for (const name of ['tsconfig.json', 'jsconfig.json']) {
     let raw: string;
     try {
-      raw = await readFile(join(rootDir, name), 'utf-8');
+      raw = await readText(join(rootDir, name));
     } catch {
       continue;
     }
@@ -383,7 +384,7 @@ async function loadAliases(rootDir: string): Promise<AliasRule[] | null> {
 
 async function loadGoModule(rootDir: string): Promise<string | undefined> {
   try {
-    const raw = await readFile(join(rootDir, 'go.mod'), 'utf-8');
+    const raw = await readText(join(rootDir, 'go.mod'));
     return raw.match(/^module\s+(\S+)/m)?.[1];
   } catch {
     return undefined;
@@ -689,9 +690,7 @@ interface ParsedFile {
 async function readSource(rootDir: string, file: string, maxFileBytes: number): Promise<ParsedFile | null> {
   try {
     const full = join(rootDir, file);
-    const info = await stat(full);
-    if (info.size > maxFileBytes) return null;
-    const buf = await readFile(full);
+    const buf = await readBounded(full, maxFileBytes);
     if (buf.subarray(0, 512).includes(0)) return null;
     const content = buf.toString('utf-8');
     const lang = LANG_BY_EXT[extname(file)];

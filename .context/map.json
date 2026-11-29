@@ -2,9 +2,9 @@
   "$schema": "https://adjective.us/prelude/schemas/v1/map.schema.json",
   "version": "1.0.0",
   "stats": {
-    "files": 84,
+    "files": 86,
     "modules": 11,
-    "edges": 244,
+    "edges": 261,
     "unresolvedImports": 7
   },
   "modules": [
@@ -191,7 +191,8 @@
             "src/runtime/context.ts",
             "src/utils/clipboard.ts",
             "src/utils/fs.ts",
-            "src/utils/log.ts"
+            "src/utils/log.ts",
+            "src/utils/safe-read.ts"
           ],
           "importedBy": 1,
           "rank": 0.04
@@ -322,7 +323,8 @@
             "src/runtime/context.ts",
             "src/utils/clipboard.ts",
             "src/utils/fs.ts",
-            "src/utils/log.ts"
+            "src/utils/log.ts",
+            "src/utils/safe-read.ts"
           ],
           "importedBy": 1,
           "rank": 0.04
@@ -434,6 +436,9 @@
             "ClaudeMdData",
             "parseClaudeMd"
           ],
+          "imports": [
+            "src/utils/safe-read.ts"
+          ],
           "importedBy": 1,
           "rank": 0.04
         },
@@ -517,7 +522,7 @@
         {
           "file": "src/core/git-hook.ts",
           "lang": "ts",
-          "lines": 116,
+          "lines": 120,
           "exports": [
             "HookResult",
             "resolvePreCommitPath",
@@ -552,7 +557,7 @@
         {
           "file": "src/core/infer.ts",
           "lang": "ts",
-          "lines": 1710,
+          "lines": 1711,
           "exports": [
             "parsePyprojectToml",
             "extractPyDepName",
@@ -567,6 +572,7 @@
             "src/schema/index.ts",
             "src/utils/fs.ts",
             "src/utils/gitignore.ts",
+            "src/utils/safe-read.ts",
             "src/utils/time.ts"
           ],
           "importedBy": 4,
@@ -575,7 +581,7 @@
         {
           "file": "src/core/locate.ts",
           "lang": "ts",
-          "lines": 447,
+          "lines": 446,
           "exports": [
             "LocateHit",
             "LocateOptions",
@@ -591,7 +597,8 @@
             "src/constants.ts",
             "src/runtime/context.ts",
             "src/schema/index.ts",
-            "src/utils/fs.ts"
+            "src/utils/fs.ts",
+            "src/utils/safe-read.ts"
           ],
           "importedBy": 3,
           "rank": 0.12
@@ -639,7 +646,7 @@
         {
           "file": "src/core/map-scanner.ts",
           "lang": "ts",
-          "lines": 903,
+          "lines": 902,
           "exports": [
             "isTestFile",
             "MapLang",
@@ -654,7 +661,8 @@
             "src/core/source-scanner.ts",
             "src/core/vocab.ts",
             "src/schema/index.ts",
-            "src/utils/gitignore.ts"
+            "src/utils/gitignore.ts",
+            "src/utils/safe-read.ts"
           ],
           "importedBy": 4,
           "rank": 0.15
@@ -703,7 +711,7 @@
         {
           "file": "src/core/source-scanner.ts",
           "lang": "ts",
-          "lines": 620,
+          "lines": 621,
           "exports": [
             "SourceScanResult",
             "HookInfo",
@@ -719,7 +727,8 @@
           ],
           "imports": [
             "src/constants.ts",
-            "src/utils/gitignore.ts"
+            "src/utils/gitignore.ts",
+            "src/utils/safe-read.ts"
           ],
           "importedBy": 3,
           "rank": 0.12
@@ -727,13 +736,14 @@
         {
           "file": "src/core/state-manager.ts",
           "lang": "ts",
-          "lines": 192,
+          "lines": 193,
           "exports": [
             "MAX_HISTORY",
             "StateManager"
           ],
           "imports": [
-            "src/schema/state.ts"
+            "src/schema/state.ts",
+            "src/utils/safe-read.ts"
           ],
           "importedBy": 8,
           "rank": 0.31
@@ -816,7 +826,8 @@
             "src/runtime/context.ts",
             "src/runtime/home.ts",
             "src/schema/index.ts",
-            "src/utils/fs.ts"
+            "src/utils/fs.ts",
+            "src/utils/safe-read.ts"
           ],
           "importedBy": 3,
           "rank": 0.12
@@ -851,6 +862,7 @@
         "tests/python-inference.test.ts",
         "tests/query.test.ts",
         "tests/rust-go-inference.test.ts",
+        "tests/safe-read.test.ts",
         "tests/state-history.test.ts",
         "tests/workspace.test.ts"
       ]
@@ -1147,13 +1159,14 @@
       ],
       "tests": [
         "tests/locate.test.ts",
-        "tests/map-merge.test.ts"
+        "tests/map-merge.test.ts",
+        "tests/safe-read.test.ts"
       ]
     },
     {
       "path": "src/utils",
       "purpose": "Utility functions",
-      "fileCount": 6,
+      "fileCount": 7,
       "files": [
         {
           "file": "src/utils/clipboard.ts",
@@ -1168,7 +1181,7 @@
         {
           "file": "src/utils/fs.ts",
           "lang": "ts",
-          "lines": 84,
+          "lines": 85,
           "exports": [
             "readJSON",
             "writeJSON",
@@ -1181,7 +1194,8 @@
             "getDirectoryTree"
           ],
           "imports": [
-            "src/utils/gitignore.ts"
+            "src/utils/gitignore.ts",
+            "src/utils/safe-read.ts"
           ],
           "importedBy": 26,
           "rank": 1
@@ -1189,11 +1203,14 @@
         {
           "file": "src/utils/gitignore.ts",
           "lang": "ts",
-          "lines": 112,
+          "lines": 182,
           "exports": [
             "IgnoreFn",
             "parseGitignore",
             "loadGitignore"
+          ],
+          "imports": [
+            "src/utils/safe-read.ts"
           ],
           "importedBy": 4,
           "rank": 0.15
@@ -1209,6 +1226,20 @@
           ],
           "importedBy": 15,
           "rank": 0.58
+        },
+        {
+          "file": "src/utils/safe-read.ts",
+          "lang": "ts",
+          "lines": 81,
+          "exports": [
+            "MAX_READ_BYTES",
+            "readBounded",
+            "readText",
+            "readTextSync",
+            "readInside"
+          ],
+          "importedBy": 11,
+          "rank": 0.42
         },
         {
           "file": "src/utils/time.ts",
@@ -1243,13 +1274,14 @@
       "tests": [
         "tests/export-formats.test.ts",
         "tests/git-hook.test.ts",
-        "tests/gitignore.test.ts"
+        "tests/gitignore.test.ts",
+        "tests/safe-read.test.ts"
       ]
     },
     {
       "path": "tests",
       "purpose": "Tests",
-      "fileCount": 22,
+      "fileCount": 23,
       "files": [
         {
           "file": "tests/architecture-type.test.ts",
@@ -1316,7 +1348,7 @@
         {
           "file": "tests/git-hook.test.ts",
           "lang": "ts",
-          "lines": 86,
+          "lines": 96,
           "imports": [
             "src/core/git-hook.ts",
             "src/utils/fs.ts"
@@ -1326,7 +1358,7 @@
         {
           "file": "tests/gitignore.test.ts",
           "lang": "ts",
-          "lines": 89,
+          "lines": 110,
           "imports": [
             "src/core/infer.ts",
             "src/core/map-scanner.ts",
@@ -1455,6 +1487,20 @@
           "isTest": true
         },
         {
+          "file": "tests/safe-read.test.ts",
+          "lang": "ts",
+          "lines": 92,
+          "imports": [
+            "src/core/infer.ts",
+            "src/core/locate.ts",
+            "src/schema/index.ts",
+            "src/utils/fs.ts",
+            "src/utils/gitignore.ts",
+            "src/utils/safe-read.ts"
+          ],
+          "isTest": true
+        },
+        {
           "file": "tests/state-history.test.ts",
           "lang": "ts",
           "lines": 29,
@@ -1521,6 +1567,18 @@
         "logger",
         "logTable",
         "spinner"
+      ]
+    },
+    {
+      "file": "src/utils/safe-read.ts",
+      "importedBy": 11,
+      "rank": 0.42,
+      "exports": [
+        "MAX_READ_BYTES",
+        "readBounded",
+        "readText",
+        "readTextSync",
+        "readInside"
       ]
     },
     {
@@ -1620,18 +1678,6 @@
         "tokenize",
         "ContentMatches",
         "scanContent"
-      ]
-    },
-    {
-      "file": "src/core/map-format.ts",
-      "importedBy": 3,
-      "rank": 0.12,
-      "exports": [
-        "topFiles",
-        "relativeToModule",
-        "length",
-        "filterMapByTopic",
-        "filterMapByScope"
       ]
     }
   ]

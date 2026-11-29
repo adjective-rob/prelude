@@ -1,5 +1,5 @@
-import { readFile } from 'fs/promises';
 import { join } from 'path';
+import { readText } from './safe-read.js';
 
 /**
  * Minimal .gitignore matcher for the project root's .gitignore.
@@ -14,51 +14,121 @@ import { join } from 'path';
 export type IgnoreFn = (relPath: string, isDir: boolean) => boolean;
 
 interface Rule {
-  re: RegExp;
+  nodes: Node[];
   negate: boolean;
   dirOnly: boolean;
 }
 
-function globToRegExp(glob: string): string {
-  let out = '';
+/**
+ * Globs are matched by tracking every reachable position at once rather than
+ * with a regular expression: a pattern such as `*a*a*a*a*b` makes a
+ * backtracking regex exponential in practice, and .gitignore is untrusted.
+ * Cost is pattern length times path length.
+ */
+type Node =
+  | { kind: 'char'; value: string }
+  | { kind: 'one' }                    // "?" — one character other than "/"
+  | { kind: 'class'; re: RegExp }      // "[a-z]" — tested on one character only
+  | { kind: 'star' }                   // "*" — any run without "/"
+  | { kind: 'globstar' }               // "**" — any run
+  | { kind: 'optDirs' }                // "**/" — nothing, or enter the dirs node that follows
+  | { kind: 'dirs' };                  // consumes characters until it leaves on a "/"
+
+const ANY_DIRS: Node[] = [{ kind: 'optDirs' }, { kind: 'dirs' }];
+
+/** Throws when a character class is invalid. */
+function compileGlob(glob: string): Node[] {
+  const out: Node[] = [];
   for (let i = 0; i < glob.length; i++) {
     const c = glob[i];
     if (c === '*') {
       if (glob[i + 1] === '*') {
         const atStart = i === 0 || glob[i - 1] === '/';
         if (atStart && glob[i + 2] === '/') {
-          out += '(?:.*/)?';   // "**/" — any number of leading directories
+          out.push(...ANY_DIRS);       // "**/" — any number of leading directories
           i += 2;
         } else {
-          out += '.*';         // "/**" or a bare "**"
+          out.push({ kind: 'globstar' }); // "/**" or a bare "**"
           i += 1;
         }
       } else {
-        out += '[^/]*';
+        out.push({ kind: 'star' });
       }
     } else if (c === '?') {
-      out += '[^/]';
+      out.push({ kind: 'one' });
     } else if (c === '[') {
       const close = glob.indexOf(']', i + 1);
       if (close === -1) {
-        out += '\\[';
+        out.push({ kind: 'char', value: '[' });
       } else {
         let body = glob.slice(i + 1, close).replace(/\\/g, '\\\\');
         if (body.startsWith('!')) body = '^' + body.slice(1);
-        out += `[${body}]`;
+        out.push({ kind: 'class', re: new RegExp(`^[${body}]$`) });
         i = close;
       }
     } else {
-      out += c.replace(/[.+^${}()|\\]/g, '\\$&');
+      out.push({ kind: 'char', value: c });
     }
   }
   return out;
 }
 
+function matchGlob(nodes: Node[], path: string): boolean {
+  const end = nodes.length;
+  let current = new Set<number>();
+  let next = new Set<number>();
+
+  // Enter a position, plus every position reachable without consuming a character
+  const enter = (set: Set<number>, start: number): void => {
+    for (let i = start; !set.has(i); i++) {
+      set.add(i);
+      if (i === end) return;
+      const kind = nodes[i].kind;
+      if (kind === 'optDirs') {
+        set.add(i + 1);                // the dirs node itself
+        i++;                           // and whatever follows it
+      } else if (kind !== 'star' && kind !== 'globstar') {
+        return;
+      }
+    }
+  };
+
+  enter(current, 0);
+  for (let p = 0; p < path.length && current.size > 0; p++) {
+    const c = path[p];
+    next.clear();
+    for (const i of current) {
+      if (i === end) continue;
+      const node = nodes[i];
+      switch (node.kind) {
+        case 'char': if (c === node.value) enter(next, i + 1); break;
+        case 'one': if (c !== '/') enter(next, i + 1); break;
+        case 'class': if (node.re.test(c)) enter(next, i + 1); break;
+        case 'star': if (c !== '/') enter(next, i); break;
+        case 'globstar': enter(next, i); break;
+        case 'dirs':
+          next.add(i);
+          if (c === '/') enter(next, i + 1);
+          break;
+      }
+    }
+    [current, next] = [next, current];
+  }
+  return current.has(end);
+}
+
+/** Drop trailing whitespace, keeping one space that a backslash escapes. */
+function trimTrailing(line: string): string {
+  let end = line.length;
+  while (end > 0 && line[end - 1].trim() === '') end--;
+  if (end > 0 && end < line.length && line[end - 1] === '\\') end++;
+  return line.slice(0, end);
+}
+
 export function parseGitignore(content: string): IgnoreFn {
   const rules: Rule[] = [];
   for (const raw of content.split(/\r?\n/)) {
-    let line = raw.replace(/(?<!\\)\s+$/, '');
+    let line = trimTrailing(raw);
     if (!line || line.startsWith('#')) continue;
 
     let negate = false;
@@ -82,8 +152,8 @@ export function parseGitignore(content: string): IgnoreFn {
     if (line.startsWith('/')) line = line.slice(1);
 
     try {
-      const body = globToRegExp(line);
-      rules.push({ re: new RegExp(anchored ? `^${body}$` : `^(?:.*/)?${body}$`), negate, dirOnly });
+      const body = compileGlob(line);
+      rules.push({ nodes: anchored ? body : [...ANY_DIRS, ...body], negate, dirOnly });
     } catch {
       // Unparseable pattern: skip it rather than fail the scan
     }
@@ -96,7 +166,7 @@ export function parseGitignore(content: string): IgnoreFn {
     let ignored = false;
     for (const rule of rules) {
       if (rule.dirOnly && !isDir) continue;
-      if (rule.re.test(path)) ignored = !rule.negate;
+      if (matchGlob(rule.nodes, path)) ignored = !rule.negate;
     }
     return ignored;
   };
@@ -105,7 +175,7 @@ export function parseGitignore(content: string): IgnoreFn {
 /** Load the root .gitignore. Walkers prune ignored directories, so files beneath them are never visited. */
 export async function loadGitignore(rootDir: string): Promise<IgnoreFn> {
   try {
-    return parseGitignore(await readFile(join(rootDir, '.gitignore'), 'utf-8'));
+    return parseGitignore(await readText(join(rootDir, '.gitignore')));
   } catch {
     return () => false;
   }

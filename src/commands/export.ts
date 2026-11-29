@@ -1,5 +1,5 @@
 import type { CAC } from 'cac';
-import { readFile } from 'fs/promises';
+import { readText } from '../utils/safe-read.js';
 import { copyToClipboard } from '../utils/clipboard.js';
 import { platform } from 'os';
 import { fileExists } from '../utils/fs.js';
@@ -42,7 +42,7 @@ export function registerExportCommand(cli: CAC) {
         logger.success(`Export generated: ${exportPath}`);
         
         // Read the exported content
-        const content = await readFile(exportPath, 'utf-8');
+        const content = await readText(exportPath);
         
         // Auto-copy to clipboard by default (unless --no-copy is specified)
         const shouldCopy = options.copy !== false;

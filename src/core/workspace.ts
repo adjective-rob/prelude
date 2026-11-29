@@ -1,4 +1,4 @@
-import { readFile } from 'fs/promises';
+import { readText as readBoundedText } from '../utils/safe-read.js';
 import { join, resolve, basename } from 'path';
 import { readJSON, writeJSON, fileExists } from '../utils/fs.js';
 import { CONTEXT_FILES } from '../constants.js';
@@ -125,7 +125,7 @@ function normalizePackageName(name: string): string {
 
 async function readText(path: string): Promise<string | undefined> {
   try {
-    return await readFile(path, 'utf-8');
+    return await readBoundedText(path);
   } catch {
     return undefined;
   }

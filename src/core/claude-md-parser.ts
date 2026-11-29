@@ -1,4 +1,4 @@
-import { readFile } from 'fs/promises';
+import { readText } from '../utils/safe-read.js';
 
 export interface ClaudeMdData {
   projectName?: string;
@@ -35,7 +35,7 @@ interface Section {
 export async function parseClaudeMd(filePath: string): Promise<ClaudeMdData> {
   let content: string;
   try {
-    content = await readFile(filePath, 'utf-8');
+    content = await readText(filePath);
   } catch {
     return {};
   }

@@ -1,4 +1,5 @@
-import { readdir, readFile } from 'fs/promises';
+import { readdir } from 'fs/promises';
+import { readText } from '../utils/safe-read.js';
 import { join, basename, relative } from 'path';
 import { fileExists, readJSON, getDirectoryTree } from '../utils/fs.js';
 import { loadGitignore } from '../utils/gitignore.js';
@@ -247,7 +248,7 @@ export async function inferProjectMetadata(rootDir: string): Promise<Project> {
   const pyprojectPath = join(rootDir, 'pyproject.toml');
   if (await fileExists(pyprojectPath)) {
     try {
-      const pyContent = await readFile(pyprojectPath, 'utf-8');
+      const pyContent = await readText(pyprojectPath);
       const pyproject = parsePyprojectToml(pyContent);
       const proj = pyproject?.project || {};
 
@@ -281,7 +282,7 @@ export async function inferProjectMetadata(rootDir: string): Promise<Project> {
   const cargoProjectPath = join(rootDir, 'Cargo.toml');
   if (await fileExists(cargoProjectPath)) {
     try {
-      const cargoContent = await readFile(cargoProjectPath, 'utf-8');
+      const cargoContent = await readText(cargoProjectPath);
       const cargo = parsePyprojectToml(cargoContent);
       const pkg = cargo?.package || {};
 
@@ -306,7 +307,7 @@ export async function inferProjectMetadata(rootDir: string): Promise<Project> {
   const goModProjectPath = join(rootDir, 'go.mod');
   if (await fileExists(goModProjectPath) && !name) {
     try {
-      const goModContent = await readFile(goModProjectPath, 'utf-8');
+      const goModContent = await readText(goModProjectPath);
       const moduleMatch = goModContent.match(/^module\s+(\S+)/m);
       if (moduleMatch) {
         // Use the last segment of the module path as name
@@ -324,7 +325,7 @@ export async function inferProjectMetadata(rootDir: string): Promise<Project> {
     const readmePath = join(rootDir, 'README.md');
     if (await fileExists(readmePath)) {
       try {
-        const readme = await readFile(readmePath, 'utf-8');
+        const readme = await readText(readmePath);
         const lines = readme.split('\n').filter(l => l.trim());
         const firstParagraph = lines.find(l => !l.startsWith('#') && !l.startsWith('!') && !l.startsWith('[') && !l.startsWith('<') && !l.startsWith('---') && l.length > 20);
         if (firstParagraph) {
@@ -371,7 +372,7 @@ export async function inferStack(rootDir: string): Promise<Stack> {
     if (pkg.engines?.node) {
       stack.runtime = `Node.js ${pkg.engines.node}`;
     } else if (await fileExists(join(rootDir, '.nvmrc'))) {
-      const nvmrc = await readFile(join(rootDir, '.nvmrc'), 'utf-8');
+      const nvmrc = await readText(join(rootDir, '.nvmrc'));
       stack.runtime = `Node.js ${nvmrc.trim()}`;
     }
     
@@ -619,7 +620,7 @@ export async function inferStack(rootDir: string): Promise<Stack> {
     // Parse pyproject.toml
     if (await fileExists(pyprojectPath)) {
       try {
-        const pyContent = await readFile(pyprojectPath, 'utf-8');
+        const pyContent = await readText(pyprojectPath);
         const pyproject = parsePyprojectToml(pyContent);
 
         // Package manager detection
@@ -687,7 +688,7 @@ export async function inferStack(rootDir: string): Promise<Stack> {
     // Parse requirements.txt as fallback/supplement
     if (await fileExists(requirementsPath)) {
       try {
-        const reqContent = await readFile(requirementsPath, 'utf-8');
+        const reqContent = await readText(requirementsPath);
         const reqDeps = parseRequirementsTxt(reqContent);
         for (const dep of reqDeps) allPyDeps.add(dep);
 
@@ -799,7 +800,7 @@ export async function inferStack(rootDir: string): Promise<Stack> {
     stack.packageManager = 'cargo';
 
     try {
-      const cargoContent = await readFile(cargoPath, 'utf-8');
+      const cargoContent = await readText(cargoPath);
       const cargo = parsePyprojectToml(cargoContent); // TOML parser works for Cargo.toml too
 
       // Rust edition as runtime
@@ -911,7 +912,7 @@ export async function inferStack(rootDir: string): Promise<Stack> {
     stack.packageManager = 'go';
 
     try {
-      const goModContent = await readFile(goModPath, 'utf-8');
+      const goModContent = await readText(goModPath);
 
       // Parse Go version
       const goVersionMatch = goModContent.match(/^go\s+(\S+)/m);
@@ -1045,7 +1046,7 @@ async function detectNodeBinEntryPoints(rootDir: string): Promise<string[]> {
       const rel = `bin/${name}`;
       if (found.includes(rel)) continue;
       try {
-        const head = (await readFile(join(binDir, name), 'utf-8')).slice(0, 64);
+        const head = (await readText(join(binDir, name))).slice(0, 64);
         if (head.startsWith('#!')) found.push(rel);
       } catch {}
     }
@@ -1106,7 +1107,7 @@ export async function inferArchitecture(rootDir: string): Promise<Architecture> 
   const pyprojectArchPath = join(rootDir, 'pyproject.toml');
   if (await fileExists(pyprojectArchPath)) {
     try {
-      const pyContent = await readFile(pyprojectArchPath, 'utf-8');
+      const pyContent = await readText(pyprojectArchPath);
       const pyproject = parsePyprojectToml(pyContent);
 
       // CLI entry points from [project.scripts]
@@ -1156,7 +1157,7 @@ export async function inferArchitecture(rootDir: string): Promise<Architecture> 
   const cargoArchPath = join(rootDir, 'Cargo.toml');
   if (await fileExists(cargoArchPath)) {
     try {
-      const cargoContent = await readFile(cargoArchPath, 'utf-8');
+      const cargoContent = await readText(cargoArchPath);
       const cargo = parsePyprojectToml(cargoContent);
 
       hasRustBin = await fileExists(join(rootDir, 'src/main.rs'));
@@ -1185,7 +1186,7 @@ export async function inferArchitecture(rootDir: string): Promise<Architecture> 
   const goModArchPath = join(rootDir, 'go.mod');
   if (await fileExists(goModArchPath)) {
     try {
-      const goModContent = await readFile(goModArchPath, 'utf-8');
+      const goModContent = await readText(goModArchPath);
       hasGoCmd = relativeDirs.some(d => d === 'cmd' || d.startsWith('cmd/'));
       const goMainExists = await fileExists(join(rootDir, 'main.go'));
 
@@ -1339,7 +1340,7 @@ export async function inferArchitecture(rootDir: string): Promise<Architecture> 
   // Python conventions
   if (await fileExists(pyprojectArchPath)) {
     try {
-      const pyContent = await readFile(pyprojectArchPath, 'utf-8');
+      const pyContent = await readText(pyprojectArchPath);
       const pyproject = parsePyprojectToml(pyContent);
 
       if (pyproject?.tool?.ruff) conventions.push('Ruff code linting');
@@ -1509,7 +1510,7 @@ export async function inferConstraints(rootDir: string): Promise<Constraints> {
   const pyprojectConstraintsPath = join(rootDir, 'pyproject.toml');
   if (await fileExists(pyprojectConstraintsPath)) {
     try {
-      const pyContent = await readFile(pyprojectConstraintsPath, 'utf-8');
+      const pyContent = await readText(pyprojectConstraintsPath);
       const pyproject = parsePyprojectToml(pyContent);
 
       // Linter

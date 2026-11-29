@@ -1,10 +1,11 @@
-import { readFile, writeFile, mkdir, access, readdir, stat } from 'fs/promises';
+import { writeFile, mkdir, access, readdir, stat } from 'fs/promises';
 import { dirname, join, relative } from 'path';
 import { constants } from 'fs';
+import { readText } from './safe-read.js';
 import type { IgnoreFn } from './gitignore.js';
 
 export async function readJSON<T>(path: string): Promise<T> {
-  const content = await readFile(path, 'utf-8');
+  const content = await readText(path);
   return JSON.parse(content);
 }
 
@@ -14,7 +15,7 @@ export async function writeJSON(path: string, data: unknown): Promise<void> {
 }
 
 export async function readMarkdown(path: string): Promise<string> {
-  return await readFile(path, 'utf-8');
+  return await readText(path);
 }
 
 export async function writeMarkdown(path: string, content: string): Promise<void> {

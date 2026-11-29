@@ -78,6 +78,16 @@ describe('git pre-commit hook', () => {
     expect((await readFile(result.path, 'utf-8')).startsWith('# >>> prelude >>>')).toBe(true);
   });
 
+  it('leaves a hook whose block has lost its end marker untouched', async () => {
+    const dir = await repo();
+    await mkdir(join(dir, '.git', 'hooks'), { recursive: true });
+    const broken = '#!/bin/sh\n# >>> prelude >>>\necho mine\nexit 0\n';
+    await writeFile(hookPath(dir), broken);
+    await expect(installHook(dir)).rejects.toThrow(/by hand/);
+    await expect(uninstallHook(dir)).rejects.toThrow(/by hand/);
+    expect(await readFile(hookPath(dir), 'utf-8')).toBe(broken);
+  });
+
   it('fails outside a git repository', async () => {
     const dir = await mkdtemp(join(tmpdir(), 'prelude-nogit-'));
     dirs.push(dir);

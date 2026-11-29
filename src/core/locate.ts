@@ -1,6 +1,6 @@
 import { join, posix } from 'path';
-import { readFile } from 'fs/promises';
 import { readJSON, fileExists } from '../utils/fs.js';
+import { readInside } from '../utils/safe-read.js';
 import { CONTEXT_FILES } from '../constants.js';
 import { resolveContextDir } from '../runtime/context.js';
 import type { CodeMap, Decisions, Architecture, MapFile, MapModule } from '../schema/index.js';
@@ -172,9 +172,8 @@ export async function scanContent(
   for (let i = 0; i < files.length; i += CONTENT_READ_BATCH) {
     await Promise.all(files.slice(i, i + CONTENT_READ_BATCH).map(async file => {
       try {
-        const buf = await readFile(join(rootDir, file));
-        if (buf.length > CONTENT_MAX_BYTES) return;
-        const text = buf.toString('utf-8').toLowerCase();
+        // map.json is committed, so its paths are untrusted
+        const text = (await readInside(rootDir, file, CONTENT_MAX_BYTES)).toString('utf-8').toLowerCase();
         const counts = new Map<string, number>();
         for (const t of tokens) {
           const n = countOccurrences(text, t);

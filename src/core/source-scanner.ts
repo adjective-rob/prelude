@@ -1,4 +1,5 @@
-import { readdir, readFile, stat } from 'fs/promises';
+import { readdir, stat } from 'fs/promises';
+import { readText } from '../utils/safe-read.js';
 import { join, relative, basename, dirname, extname } from 'path';
 import { IGNORE_PATTERNS } from '../constants.js';
 import { loadGitignore } from '../utils/gitignore.js';
@@ -178,7 +179,7 @@ async function readFileFull(rootDir: string, file: string): Promise<string | nul
     const fullPath = join(rootDir, file);
     const info = await stat(fullPath);
     if (info.size > MAX_FULL_READ_BYTES) return readFileHead(rootDir, file);
-    const content = await readFile(fullPath, 'utf-8');
+    const content = await readText(fullPath);
     if (content.slice(0, 512).includes('\0')) return null;
     return content;
   } catch {

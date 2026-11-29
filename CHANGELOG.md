@@ -1,5 +1,22 @@
 # Changelog
 
+## 1.12.1 — 2026-11-28
+
+Security release. A hostile repository could crash or hang Prelude, including the read-only MCP tools.
+
+### Security
+
+- `locate` (CLI and MCP) no longer follows `map.json` paths out of the project, whether by `..` or by symlink. Previously it read those files and reported how often the query matched; their contents were not returned.
+- Project files are read only when they are regular files of bounded size. A `map.json` entry, or a committed symlink such as `.gitignore` or `package.json`, pointing at a device or FIFO could exhaust memory or hang.
+- `.gitignore` patterns are matched in linear time. A pattern such as `*a*a*a*a*b` could hang `init` and `update`.
+- Dependencies refreshed; `pnpm audit` is clean. The advisories were in the MCP SDK's dependencies, mostly its HTTP stack, which Prelude does not start.
+- GitHub Actions are pinned to commit SHAs.
+
+### Fixed
+
+- `prelude hook install` and `uninstall` stop with an error when the hook's Prelude block has lost its end marker. Previously `install` duplicated part of the hook.
+- `server.json` matches the released version, and the release workflow checks it. It was left at 1.11.0 for 1.12.0.
+
 ## 1.12.0 — 2026-10-17
 
 ### Added
